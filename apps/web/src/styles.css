@@ -924,3 +924,22 @@ a.inst-line:hover, .inst-contact a:hover { color: var(--accent); }
 .pt-phone a { color: var(--accent); text-decoration: none; white-space: nowrap; }
 .pt-notes { min-width: 160px; white-space: pre-wrap; }
 .pt-table tr.has-notes td.pt-notes { background: #fff4ec; color: #9a3412; }
+
+/* Businesses: a table you write in directly */
+.biz-table td.biz-cell { padding: 0; }
+.biz-table .biz-cell input, .biz-table .biz-cell textarea { width: 100%; min-width: 120px; border: 1px solid transparent; background: transparent; padding: 9px 12px; font: inherit; color: inherit; border-radius: 0; resize: none; overflow: hidden; display: block; box-sizing: border-box; }
+.biz-table .biz-cell input:hover, .biz-table .biz-cell textarea:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
+.biz-table .biz-cell input:focus, .biz-table .biz-cell textarea:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.biz-table .biz-cell input::placeholder, .biz-table .biz-cell textarea::placeholder { color: var(--muted); opacity: 0.55; }
+.biz-table .biz-name input { font-weight: 600; min-width: 150px; }
+.biz-table .biz-phone input, .biz-table .biz-email input { text-align: right; }
+.biz-table .biz-notesBefore textarea, .biz-table .biz-notesAfter textarea { min-width: 200px; line-height: 1.45; }
+.biz-table th.biz-check-h, .biz-table td.biz-check { width: 56px; text-align: center; }
+.biz-table td.biz-check label { display: flex; justify-content: center; align-items: center; min-height: 38px; cursor: pointer; }
+.biz-table td.biz-check input { width: 20px; height: 20px; accent-color: #0d9488; cursor: pointer; }
+.biz-table tr.biz-done td { background: #effaf7; }
+.biz-table td.biz-del { width: 44px; padding: 0 4px; vertical-align: middle; }
+.biz-table td.biz-del .icon-btn { color: var(--muted); width: 34px; height: 34px; }
+.biz-table td.biz-del .icon-btn:hover { color: #c62828; }
+.biz-hint { margin-top: 8px; }
+.biz-table .biz-email input { min-width: 200px; }

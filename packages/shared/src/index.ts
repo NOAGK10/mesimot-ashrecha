@@ -546,6 +546,40 @@ export interface CallDto {
   updatedAt: string;
 }
 
+// ---------------- Businesses ----------------
+
+const businessFields = {
+  name: z.string().trim().max(200),
+  phone: z.string().trim().max(60),
+  email: z.string().trim().max(200),
+  notesBefore: z.string().max(5000),
+  notesAfter: z.string().max(5000),
+  contacted: z.boolean(),
+};
+export const businessInputSchema = z.object({
+  name: businessFields.name.default(''),
+  phone: businessFields.phone.default(''),
+  email: businessFields.email.default(''),
+  notesBefore: businessFields.notesBefore.default(''),
+  notesAfter: businessFields.notesAfter.default(''),
+  contacted: businessFields.contacted.default(false),
+});
+export type BusinessInput = z.infer<typeof businessInputSchema>;
+/** Changes only the fields sent (no defaults, so other fields are kept). */
+export const businessUpdateSchema = z.object(businessFields).partial();
+
+export interface BusinessDto {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  notesBefore: string;
+  notesAfter: string;
+  contacted: boolean;
+  contactedAt: string | null;
+  createdAt: string;
+}
+
 // ---------------- Finance ----------------
 
 /** Money in and out of the organisation. Amounts are whole agorot (1 ₪ = 100) to avoid rounding errors. */

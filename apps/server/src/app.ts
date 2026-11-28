@@ -7,6 +7,7 @@ import multipart from '@fastify/multipart';
 import type { AppContext } from './context';
 import { attachPrincipal, requirePrincipal } from './http';
 import { AppError, forbidden } from './lib/errors';
+import { businessRoutes } from './modules/businesses/routes';
 import { callRoutes } from './modules/calls/routes';
 import { financeRoutes } from './modules/finance/routes';
 import { institutionRoutes } from './modules/institutions/routes';
@@ -77,6 +78,7 @@ export async function buildApp(ctx: AppContext, opts: AppOptions): Promise<Fasti
   profileRoutes(app, ctx);
   adminRoutes(app, ctx);
   callRoutes(app, ctx);
+  businessRoutes(app, ctx);
   financeRoutes(app, ctx);
   institutionRoutes(app, ctx);
   sheetContactRoutes(app, ctx);

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   bigserial,
+  boolean,
   check,
   date,
   index,
@@ -681,4 +682,29 @@ export const distributionPoints = pgTable(
     cells: jsonb('cells').$type<string[]>().notNull().default([]),
   },
   (t) => [index('distribution_points_org_idx').on(t.orgId, t.position)],
+);
+
+// ---------------- Businesses ----------------
+
+/** Businesses the organisation reaches out to, written by hand in the site. */
+export const businesses = pgTable(
+  'businesses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orgId: uuid('org_id').notNull().references(() => organizations.id),
+    name: text('name').notNull().default(''),
+    phone: text('phone').notNull().default(''),
+    email: text('email').notNull().default(''),
+    /** What to know or say before talking to them. */
+    notesBefore: text('notes_before').notNull().default(''),
+    /** What came out of the conversation. */
+    notesAfter: text('notes_after').notNull().default(''),
+    contacted: boolean('contacted').notNull().default(false),
+    contactedAt: ts('contacted_at'),
+    contactedByPersonId: uuid('contacted_by_person_id').references(() => people.id),
+    createdByPersonId: uuid('created_by_person_id').references(() => people.id),
+    createdAt: createdAt(),
+    updatedAt: ts('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('businesses_org_idx').on(t.orgId, t.createdAt)],
 );

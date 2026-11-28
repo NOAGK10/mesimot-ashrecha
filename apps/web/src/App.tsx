@@ -14,6 +14,7 @@ import { DocumentsPage } from './pages/DocumentsPage';
 import { ImportPage } from './pages/ImportPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { CallsPage } from './pages/CallsPage';
+import { BusinessesPage } from './pages/BusinessesPage';
 import { FinancePage } from './pages/FinancePage';
 import { ContactsPage } from './pages/ContactsPage';
 import { InstitutionsPage } from './pages/InstitutionsPage';
@@ -116,6 +117,7 @@ export function App() {
           {canCreate && <Route path="/institutions" element={<InstitutionsPage />} />}
           {canCreate && <Route path="/campaigns" element={<CampaignsPage />} />}
           {canCreate && <Route path="/distribution" element={<DistributionPage />} />}
+          {canCreate && <Route path="/businesses" element={<BusinessesPage />} />}
           {canCreate && <Route path="/campaigns/:id" element={<CampaignPage />} />}
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>

@@ -169,6 +169,13 @@
       "when": 1794852083155,
       "tag": "0023_chat_unread_email",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795889177564,
+      "tag": "0024_businesses",
+      "breakpoints": true
     }
   ]
 }
