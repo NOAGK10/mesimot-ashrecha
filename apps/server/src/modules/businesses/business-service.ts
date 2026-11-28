@@ -8,7 +8,7 @@ import type { Principal } from '../identity/principal';
 
 /**
  * The organisation's list of businesses, written by hand in the site: name, phone, e-mail, notes before
- * and after talking to them, and whether someone already talked to them. Managers and members only.
+ * and what came out of the talk, and a status (new, talked, not talked, not interested, call back). Managers and members only.
  */
 
 function assertTeam(p: Principal) {
@@ -19,12 +19,13 @@ type Row = typeof businesses.$inferSelect;
 const toDto = (r: Row): BusinessDto => ({
   id: r.id,
   name: r.name,
+  ownerName: r.ownerName,
   phone: r.phone,
   email: r.email,
   notesBefore: r.notesBefore,
   notesAfter: r.notesAfter,
-  contacted: r.contacted,
-  contactedAt: r.contactedAt?.toISOString() ?? null,
+  status: r.status,
+  statusAt: r.statusAt?.toISOString() ?? null,
   createdAt: r.createdAt.toISOString(),
 });
 
@@ -43,8 +44,8 @@ export async function createBusiness(ctx: AppContext, p: Principal, input: Busin
       ...input,
       orgId: p.orgId,
       createdByPersonId: p.personId,
-      contactedAt: input.contacted ? now : null,
-      contactedByPersonId: input.contacted ? p.personId : null,
+      statusAt: input.status === 'new' ? null : now,
+      statusByPersonId: input.status === 'new' ? null : p.personId,
       createdAt: now,
       updatedAt: now,
     })
@@ -58,10 +59,7 @@ export async function updateBusiness(ctx: AppContext, p: Principal, id: string, 
   const [old] = await ctx.db.select().from(businesses).where(where);
   if (!old) throw notFound('Business');
   const now = ctx.now();
-  const contactChange =
-    input.contacted === undefined || input.contacted === old.contacted
-      ? {}
-      : { contactedAt: input.contacted ? now : null, contactedByPersonId: input.contacted ? p.personId : null };
+  const contactChange = input.status === undefined || input.status === old.status ? {} : { statusAt: now, statusByPersonId: p.personId };
   const [row] = await ctx.db
     .update(businesses)
     .set({ ...input, ...contactChange, updatedAt: now })

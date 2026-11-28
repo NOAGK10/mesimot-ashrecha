@@ -2,7 +2,6 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   bigserial,
-  boolean,
   check,
   date,
   index,
@@ -22,6 +21,7 @@ import {
   CAMPAIGN_SECTIONS,
   CAMPAIGN_SOURCES,
   FINANCE_KINDS,
+  BUSINESS_STATUSES,
   CALL_STATUSES,
   CHAT_ATTACHMENT_KINDS,
   DOCUMENT_KINDS,
@@ -686,6 +686,8 @@ export const distributionPoints = pgTable(
 
 // ---------------- Businesses ----------------
 
+export const businessStatus = pgEnum('business_status', BUSINESS_STATUSES);
+
 /** Businesses the organisation reaches out to, written by hand in the site. */
 export const businesses = pgTable(
   'businesses',
@@ -693,15 +695,17 @@ export const businesses = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     orgId: uuid('org_id').notNull().references(() => organizations.id),
     name: text('name').notNull().default(''),
+    ownerName: text('owner_name').notNull().default(''),
     phone: text('phone').notNull().default(''),
     email: text('email').notNull().default(''),
     /** What to know or say before talking to them. */
     notesBefore: text('notes_before').notNull().default(''),
-    /** What came out of the conversation. */
+    /** What came out of the conversation ("מה יצא?"). */
     notesAfter: text('notes_after').notNull().default(''),
-    contacted: boolean('contacted').notNull().default(false),
-    contactedAt: ts('contacted_at'),
-    contactedByPersonId: uuid('contacted_by_person_id').references(() => people.id),
+    status: businessStatus('status').notNull().default('new'),
+    /** When and by whom the status was last changed. */
+    statusAt: ts('contacted_at'),
+    statusByPersonId: uuid('contacted_by_person_id').references(() => people.id),
     createdByPersonId: uuid('created_by_person_id').references(() => people.id),
     createdAt: createdAt(),
     updatedAt: ts('updated_at').notNull().defaultNow(),

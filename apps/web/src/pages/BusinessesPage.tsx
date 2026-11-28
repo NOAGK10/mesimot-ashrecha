@@ -1,17 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BusinessDto, BusinessInput } from '@org/shared';
+import { BUSINESS_STATUSES, type BusinessDto, type BusinessInput, type BusinessStatus } from '@org/shared';
 import { api, useApiMutation } from '../api';
 import { ErrorText } from '../components/common';
 import { Icon } from '../components/Sidebar';
 
-type Field = 'name' | 'phone' | 'email' | 'notesBefore' | 'notesAfter';
-type Filter = 'all' | 'todo' | 'done';
+type Field = 'name' | 'ownerName' | 'phone' | 'email' | 'notesBefore' | 'notesAfter';
+type Filter = 'all' | BusinessStatus;
+
+export const BUSINESS_STATUS_LABELS: Record<BusinessStatus, string> = {
+  new: 'חדש',
+  talked: 'דיברו',
+  not_talked: 'לא דיברו',
+  not_interested: 'לא מעוניינים',
+  call_back: 'לחזור',
+};
+/** Order of the filter buttons and of the status list. */
+const STATUS_ORDER: BusinessStatus[] = ['new', 'talked', 'not_talked', 'call_back', 'not_interested'];
+if (STATUS_ORDER.length !== BUSINESS_STATUSES.length) throw new Error('business statuses');
 const KEYS = [['businesses']];
 
 /**
- * Businesses, written straight into a table: name, phone, e-mail, notes before and after the talk,
- * and a tick once someone talked to them. Every cell saves when you leave it.
+ * Businesses, written straight into a table: status, name, owner, phone, e-mail, notes before the talk
+ * and what came out of it. Every cell saves when you leave it.
  */
 export function BusinessesPage() {
   const qc = useQueryClient();
@@ -36,15 +47,15 @@ export function BusinessesPage() {
   };
 
   const all = list.data ?? [];
-  const done = all.filter((b) => b.contacted).length;
+  const count = (s: BusinessStatus) => all.filter((b) => b.status === s).length;
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
     const digits = term.replace(/\D/g, '');
     return all.filter(
       (b) =>
-        (filter === 'all' || (filter === 'done') === b.contacted) &&
+        (filter === 'all' || b.status === filter) &&
         (!term ||
-          [b.name, b.email, b.notesBefore, b.notesAfter].some((v) => v.toLowerCase().includes(term)) ||
+          [b.name, b.ownerName, b.email, b.notesBefore, b.notesAfter].some((v) => v.toLowerCase().includes(term)) ||
           (digits !== '' && b.phone.replace(/\D/g, '').includes(digits))),
     );
   }, [all, filter, q]);
@@ -55,20 +66,15 @@ export function BusinessesPage() {
         <button type="button" className="calls-new" onClick={addNew} disabled={add.isPending}>
           <Icon name="add" size={20} /> עסק חדש
         </button>
-        <div className="segmented" role="tablist" aria-label="סינון">
-          {(
-            [
-              ['all', `הכול (${all.length})`],
-              ['todo', `עוד לא דיברו (${all.length - done})`],
-              ['done', `דיברו ✓ (${done})`],
-            ] as const
-          ).map(([f, label]) => (
+        <div className="segmented biz-filters" role="tablist" aria-label="סינון לפי סטטוס">
+          {(['all', ...STATUS_ORDER] as Filter[]).map((f) => (
             <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>
-              {label}
+              {f !== 'all' && <span className={`biz-dot st-${f}`} aria-hidden="true" />}
+              {f === 'all' ? 'הכול' : BUSINESS_STATUS_LABELS[f]} ({f === 'all' ? all.length : count(f)})
             </button>
           ))}
         </div>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם, טלפון, מייל או הערה" aria-label="חיפוש" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש לפי שם, בעל העסק, טלפון, מייל או הערה" aria-label="חיפוש" />
       </div>
 
       <ErrorText error={list.error ?? add.error ?? save.error ?? remove.error} />
@@ -86,28 +92,39 @@ export function BusinessesPage() {
           <table className="pt-table biz-table">
             <thead>
               <tr>
-                <th className="biz-check-h">דיברו</th>
+                <th className="biz-status-h">סטטוס</th>
                 <th>שם העסק</th>
+                <th>שם בעל העסק</th>
                 <th>טלפון</th>
                 <th>מייל</th>
                 <th>הערות לפני</th>
-                <th>הערות אחרי</th>
+                <th>מה יצא?</th>
                 <th aria-label="מחיקה" />
               </tr>
             </thead>
             <tbody>
               {shown.map((b) => (
-                <tr key={b.id} className={b.contacted ? 'biz-done' : ''}>
-                  <td className="biz-check">
-                    <label title={b.contacted ? 'דיברו איתו' : 'עוד לא דיברו'}>
-                      <input type="checkbox" checked={b.contacted} onChange={(e) => update(b, { contacted: e.target.checked })} aria-label={`דיברו עם ${b.name || 'העסק'}`} />
-                    </label>
+                <tr key={b.id} className={`row-st-${b.status}`}>
+                  <td className="biz-status">
+                    <select
+                      className={`biz-status-select st-${b.status}`}
+                      value={b.status}
+                      onChange={(e) => update(b, { status: e.target.value as BusinessStatus })}
+                      aria-label={`סטטוס של ${b.name || 'העסק'}`}
+                    >
+                      {STATUS_ORDER.map((s) => (
+                        <option key={s} value={s}>
+                          {BUSINESS_STATUS_LABELS[s]}
+                        </option>
+                      ))}
+                    </select>
                   </td>
                   <Cell b={b} field="name" placeholder="שם העסק" onSave={update} autoFocus={focusId === b.id} />
+                  <Cell b={b} field="ownerName" placeholder="שם בעל העסק" onSave={update} />
                   <Cell b={b} field="phone" placeholder="טלפון" onSave={update} ltr type="tel" />
                   <Cell b={b} field="email" placeholder="מייל" onSave={update} ltr type="email" />
                   <Cell b={b} field="notesBefore" placeholder="מה לדעת לפני" onSave={update} multiline />
-                  <Cell b={b} field="notesAfter" placeholder="מה היה בשיחה" onSave={update} multiline />
+                  <Cell b={b} field="notesAfter" placeholder="מה יצא?" onSave={update} multiline />
                   <td className="biz-del">
                     <button
                       type="button"

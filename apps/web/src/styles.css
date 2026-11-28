@@ -934,12 +934,29 @@ a.inst-line:hover, .inst-contact a:hover { color: var(--accent); }
 .biz-table .biz-name input { font-weight: 600; min-width: 150px; }
 .biz-table .biz-phone input, .biz-table .biz-email input { text-align: right; }
 .biz-table .biz-notesBefore textarea, .biz-table .biz-notesAfter textarea { min-width: 200px; line-height: 1.45; }
-.biz-table th.biz-check-h, .biz-table td.biz-check { width: 56px; text-align: center; }
-.biz-table td.biz-check label { display: flex; justify-content: center; align-items: center; min-height: 38px; cursor: pointer; }
-.biz-table td.biz-check input { width: 20px; height: 20px; accent-color: #0d9488; cursor: pointer; }
-.biz-table tr.biz-done td { background: #effaf7; }
 .biz-table td.biz-del { width: 44px; padding: 0 4px; vertical-align: middle; }
 .biz-table td.biz-del .icon-btn { color: var(--muted); width: 34px; height: 34px; }
 .biz-table td.biz-del .icon-btn:hover { color: #c62828; }
 .biz-hint { margin-top: 8px; }
 .biz-table .biz-email input { min-width: 200px; }
+
+/* Businesses: status column and filters */
+.biz-table td.biz-status { padding: 6px 8px; vertical-align: top; width: 1%; }
+.biz-status-select { font: inherit; font-size: 0.88rem; font-weight: 600; border: 1px solid transparent; border-radius: 999px; padding: 5px 10px; cursor: pointer; min-width: 118px; }
+.biz-status-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.st-new { background: #eef2f7; color: #475569; }
+.st-talked { background: #dcf5ee; color: #0f766e; }
+.st-not_talked { background: #fdf1dc; color: #a16207; }
+.st-call_back { background: #e6edfd; color: #2456c9; }
+.st-not_interested { background: #fde8e6; color: #b42318; }
+.biz-table tr.row-st-talked td { background: #f3fbf8; }
+.biz-table tr.row-st-not_interested td { background: #fdf6f5; }
+.biz-table tr.row-st-not_interested .biz-cell input, .biz-table tr.row-st-not_interested .biz-cell textarea { color: var(--muted); }
+.biz-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 6px; vertical-align: middle; border: 1px solid currentColor; }
+.biz-dot.st-new { background: #94a3b8; color: #94a3b8; }
+.biz-dot.st-talked { background: #14b8a6; color: #14b8a6; }
+.biz-dot.st-not_talked { background: #f59e0b; color: #f59e0b; }
+.biz-dot.st-call_back { background: #3b82f6; color: #3b82f6; }
+.biz-dot.st-not_interested { background: #ef4444; color: #ef4444; }
+.biz-filters { flex-wrap: wrap; }
+.biz-table .biz-ownerName input { min-width: 130px; }

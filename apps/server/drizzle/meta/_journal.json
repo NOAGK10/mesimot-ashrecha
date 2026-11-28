@@ -176,6 +176,20 @@
       "when": 1795889177564,
       "tag": "0024_businesses",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795889574947,
+      "tag": "0025_business_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795889611342,
+      "tag": "0026_business_drop_contacted",
+      "breakpoints": true
     }
   ]
 }

@@ -548,21 +548,26 @@ export interface CallDto {
 
 // ---------------- Businesses ----------------
 
+export const BUSINESS_STATUSES = ['new', 'talked', 'not_talked', 'not_interested', 'call_back'] as const;
+export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
+
 const businessFields = {
   name: z.string().trim().max(200),
+  ownerName: z.string().trim().max(200),
   phone: z.string().trim().max(60),
   email: z.string().trim().max(200),
   notesBefore: z.string().max(5000),
   notesAfter: z.string().max(5000),
-  contacted: z.boolean(),
+  status: z.enum(BUSINESS_STATUSES),
 };
 export const businessInputSchema = z.object({
   name: businessFields.name.default(''),
+  ownerName: businessFields.ownerName.default(''),
   phone: businessFields.phone.default(''),
   email: businessFields.email.default(''),
   notesBefore: businessFields.notesBefore.default(''),
   notesAfter: businessFields.notesAfter.default(''),
-  contacted: businessFields.contacted.default(false),
+  status: businessFields.status.default('new'),
 });
 export type BusinessInput = z.infer<typeof businessInputSchema>;
 /** Changes only the fields sent (no defaults, so other fields are kept). */
@@ -571,12 +576,13 @@ export const businessUpdateSchema = z.object(businessFields).partial();
 export interface BusinessDto {
   id: string;
   name: string;
+  ownerName: string;
   phone: string;
   email: string;
   notesBefore: string;
   notesAfter: string;
-  contacted: boolean;
-  contactedAt: string | null;
+  status: BusinessStatus;
+  statusAt: string | null;
   createdAt: string;
 }
 
