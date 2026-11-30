@@ -6,6 +6,7 @@ import { magicLinks, people, sessions, tasks, taskParticipants, users } from '..
 import { AppError, forbidden, invalid, notFound, unauthenticated } from '../../lib/errors';
 import { hashToken, newToken } from '../../lib/tokens';
 import { recordAudit } from '../audit/audit';
+import { requestAccess } from './access-requests';
 import { getOrg } from './org';
 import { policy } from './policy';
 import { actorOf, type Principal } from './principal';
@@ -15,7 +16,8 @@ import { actorOf, type Principal } from './principal';
  *  1. Google sign-in, for people with role manager/guest.
  *  2. Magic link, scoped to one task, for anyone involved in that task (incl. contacts without login).
  *  3. Development-only e-mail login (refused in production by config validation).
- * There is no self-registration: a person must first be added by a manager.
+ * There is no self-registration: a person must first be added by a manager. Someone who is not on the
+ * list leaves an access request for the managers instead (see access-requests.ts).
  */
 
 const DAY_MS = 86_400_000;
@@ -26,12 +28,17 @@ async function openSession(db: Db, personId: string, scopeTaskId: string | null,
   return token;
 }
 
-async function findLoginPerson(db: Db, email: string) {
+async function lookupLoginPerson(db: Db, email: string) {
   const [person] = await db
     .select()
     .from(people)
     .where(and(sql`lower(${people.email}) = ${email.toLowerCase()}`, isNull(people.deactivatedAt)));
-  if (!person || person.role === null) throw forbidden('This account has no access to the organization');
+  return person && person.role !== null ? person : null;
+}
+
+async function findLoginPerson(db: Db, email: string) {
+  const person = await lookupLoginPerson(db, email);
+  if (!person) throw forbidden('This account has no access to the organization');
   return person;
 }
 
@@ -39,6 +46,7 @@ export async function loginWithGoogle(ctx: AppContext, credential: string): Prom
   if (!ctx.google) throw new AppError(400, 'google_disabled', 'Google sign-in is not configured');
   const identity = await ctx.google.verify(credential);
   if (!identity) throw unauthenticated();
+  if (!(await lookupLoginPerson(ctx.db, identity.email))) await requestAccess(ctx, identity);
   return ctx.db.transaction(async (tx) => {
     const person = await findLoginPerson(tx, identity.email);
     const now = ctx.now();
@@ -55,6 +63,7 @@ export async function loginWithGoogle(ctx: AppContext, credential: string): Prom
 
 export async function loginForDevelopment(ctx: AppContext, email: string): Promise<{ token: string; expiresAt: Date }> {
   if (!ctx.config.AUTH_DEV_LOGIN || ctx.config.NODE_ENV === 'production') throw notFound('Route');
+  if (!(await lookupLoginPerson(ctx.db, email))) await requestAccess(ctx, { email });
   const person = await findLoginPerson(ctx.db, email);
   const expiresAt = new Date(ctx.now().getTime() + ctx.config.SESSION_TTL_DAYS * DAY_MS);
   return { token: await openSession(ctx.db, person.id, null, expiresAt), expiresAt };

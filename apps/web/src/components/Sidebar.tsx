@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { useChatChannels } from '../api';
+import { useAccessRequests } from './AccessRequests';
 
 /** Material-style filled icons (24×24). */
 const ICONS = {
@@ -86,10 +87,16 @@ export function Sidebar({ isManager, isTeam, onNavigate }: { isManager: boolean;
   const [adminOpen, setAdminOpen] = useState(true);
   const channels = useChatChannels();
   const unreadChat = (channels.data ?? []).reduce((n, c) => n + c.unread, 0);
+  const requests = useAccessRequests(isManager).data?.length ?? 0;
   const link = (i: Item) => (
     <NavLink key={i.to} to={i.to} end={i.end} className="side-link" onClick={onNavigate}>
       <Icon name={i.icon} />
       <span>{i.label}</span>
+      {i.to === '/people' && requests > 0 && (
+        <span className="side-badge" aria-label={`${requests} בקשות גישה`} title="בקשות גישה שמחכות לאישור">
+          {requests}
+        </span>
+      )}
       {i.to === '/chat' && unreadChat > 0 && (
         <span className="side-badge" aria-label={`${unreadChat} הודעות שלא נקראו`}>
           {unreadChat > 99 ? '99+' : unreadChat}

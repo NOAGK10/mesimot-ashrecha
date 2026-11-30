@@ -43,7 +43,7 @@ export const personRole = pgEnum('person_role', PERSON_ROLES);
 export const recurrenceMode = pgEnum('recurrence_mode', RECURRENCE_MODES);
 export const recurrenceFreq = pgEnum('recurrence_freq', RECURRENCE_FREQS);
 export const recurrenceState = pgEnum('recurrence_state', RECURRENCE_STATES);
-export const notificationKind = pgEnum('notification_kind', ['assigned', 'due_soon', 'due_today', 'overdue', 'mention', 'feedback', 'chat_unread']);
+export const notificationKind = pgEnum('notification_kind', ['assigned', 'due_soon', 'due_today', 'overdue', 'mention', 'feedback', 'chat_unread', 'access_request', 'access_approved']);
 export const notificationStatus = pgEnum('notification_status', ['pending', 'sending', 'sent', 'cancelled', 'failed']);
 export const actorType = pgEnum('actor_type', ['person', 'system']);
 
@@ -283,6 +283,7 @@ export const notifications = pgTable(
     kind: notificationKind('kind').notNull(),
     messageId: bigint('message_id', { mode: 'number' }).references(() => chatMessages.id, { onDelete: 'cascade' }),
     feedbackId: bigint('feedback_id', { mode: 'number' }).references(() => personFeedback.id, { onDelete: 'cascade' }),
+    accessRequestId: uuid('access_request_id').references(() => accessRequests.id, { onDelete: 'cascade' }),
     sendAt: ts('send_at').notNull(),
     status: notificationStatus('status').notNull().default('pending'),
     attempts: integer('attempts').notNull().default(0),
@@ -711,4 +712,28 @@ export const businesses = pgTable(
     updatedAt: ts('updated_at').notNull().defaultNow(),
   },
   (t) => [index('businesses_org_idx').on(t.orgId, t.createdAt)],
+);
+
+// ---------------- Access requests ----------------
+
+export const accessRequestStatus = pgEnum('access_request_status', ['pending', 'approved', 'rejected']);
+
+/** Someone signed in with Google without being on the people list; waits for a manager's decision. */
+export const accessRequests = pgTable(
+  'access_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orgId: uuid('org_id').notNull().references(() => organizations.id),
+    /** Lower-case. */
+    email: text('email').notNull(),
+    /** The name on their Google account. */
+    name: text('name').notNull(),
+    status: accessRequestStatus('status').notNull().default('pending'),
+    attempts: integer('attempts').notNull().default(1),
+    createdAt: createdAt(),
+    lastAttemptAt: ts('last_attempt_at').notNull().defaultNow(),
+    decidedAt: ts('decided_at'),
+    decidedByPersonId: uuid('decided_by_person_id').references(() => people.id),
+  },
+  (t) => [uniqueIndex('access_requests_email_uq').on(t.orgId, t.email)],
 );

@@ -177,3 +177,29 @@ ${shown.map((m) => `<div style="border-inline-start:4px solid #2456c9;background
 </div>`;
   return { to: i.to.email, subject, text, html };
 }
+
+export interface AccessEmailInput {
+  kind: 'access_request' | 'access_approved';
+  orgName: string;
+  to: { name: string; email: string };
+  requester: { name: string; email: string };
+  url: string;
+}
+
+/** To managers: someone asks to join. To the person: they were approved and can sign in. */
+export function buildAccessEmail(i: AccessEmailInput): MailMessage {
+  const request = i.kind === 'access_request';
+  const subject = request ? `${i.orgName} · ${i.requester.name} מבקש/ת גישה לאתר` : `${i.orgName} · הגישה שלך לאתר אושרה`;
+  const lines = request
+    ? [`${i.requester.name} (${i.requester.email}) ניסה/תה להיכנס לאתר ומבקש/ת גישה.`, 'אפשר לאשר (ולבחור סוג גישה) או לדחות בעמוד "ניהול אנשים".']
+    : ['הבקשה שלך לגישה לאתר אושרה.', 'אפשר להיכנס עכשיו עם "כניסה עם Google", עם אותו חשבון.'];
+  const button = request ? 'לבקשות הגישה' : 'כניסה לאתר';
+  const text = [`שלום ${i.to.name},`, '', ...lines, '', `${button}: ${i.url}`, '', 'בהצלחה,', i.orgName].join('\n');
+  const html = `<div dir="rtl" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1c2230;max-width:560px">
+<p style="margin:0 0 12px">שלום ${escapeHtml(i.to.name)},</p>
+${lines.map((l) => `<p style="margin:0 0 12px">${escapeHtml(l)}</p>`).join('\n')}
+<p style="margin:8px 0 20px"><a href="${escapeHtml(i.url)}" style="background:#2456c9;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;display:inline-block">${button}</a></p>
+<p style="margin:0">בהצלחה,<br>${escapeHtml(i.orgName)}</p>
+</div>`;
+  return { to: i.to.email, subject, text, html };
+}

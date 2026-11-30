@@ -960,3 +960,16 @@ a.inst-line:hover, .inst-contact a:hover { color: var(--accent); }
 .biz-dot.st-not_interested { background: #ef4444; color: #ef4444; }
 .biz-filters { flex-wrap: wrap; }
 .biz-table .biz-ownerName input { min-width: 130px; }
+
+/* Access requests (people page) and the login page's "request sent" */
+.access-requests { border: 1px solid #f5c26b; background: #fffaf0; margin-bottom: 16px; }
+.access-requests h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1.1rem; }
+.access-requests .side-badge { position: static; }
+.access-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 0; border-top: 1px solid #f1e2c3; }
+.access-row:first-child { border-top: none; }
+.access-who { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; min-width: 0; }
+.access-name { font-weight: 600; font-size: 1rem; max-width: 260px; }
+.access-role { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; }
+.access-actions { display: flex; gap: 8px; }
+.access-sent { background: #ecfdf5; border: 1px solid #a7e3cc; color: #065f46; border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; text-align: start; }
+.access-sent p { margin: 4px 0 0; font-size: 0.92rem; }

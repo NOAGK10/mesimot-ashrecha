@@ -546,6 +546,23 @@ export interface CallDto {
   updatedAt: string;
 }
 
+// ---------------- Access requests ----------------
+
+export interface AccessRequestDto {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+  lastAttemptAt: string;
+  /** How many times they tried to sign in. */
+  attempts: number;
+}
+export const approveAccessSchema = z.object({
+  role: z.enum(['manager', 'member', 'guest']),
+  displayName: z.string().trim().max(100).optional(),
+});
+export type ApproveAccessInput = z.infer<typeof approveAccessSchema>;
+
 // ---------------- Businesses ----------------
 
 export const BUSINESS_STATUSES = ['new', 'talked', 'not_talked', 'not_interested', 'call_back'] as const;

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { PersonDto, PersonRole } from '@org/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, api, useApiMutation, usePeople } from '../api';
+import { AccessRequests } from '../components/AccessRequests';
 import { ErrorText } from '../components/common';
 import { roleHint, roleLabel } from '../he';
 
@@ -89,6 +90,7 @@ export function PeoplePage() {
           → ללוח האחראים
         </Link>
       </div>
+      <AccessRequests />
       {/* Tags already in use are suggested, so everyone gets the same spelling. */}
       <datalist id="job-titles">
         {[...new Set((people.data ?? []).map((x) => x.jobTitle).filter(Boolean))].map((t) => (

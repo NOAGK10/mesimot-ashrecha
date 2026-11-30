@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { createPersonSchema, devLoginSchema, googleLoginSchema, updateOrganizationSchema, updatePersonSchema } from '@org/shared';
+import { approveAccessSchema, createPersonSchema, devLoginSchema, googleLoginSchema, updateOrganizationSchema, updatePersonSchema } from '@org/shared';
 import type { AppContext } from '../../context';
 import { organizations } from '../../db/schema';
 import { clearSessionCookie, requirePrincipal, SESSION_COOKIE, setSessionCookie } from '../../http';
@@ -14,6 +14,7 @@ import {
   logout,
   redeemMagicLink,
 } from './auth-service';
+import { approveAccess, listAccessRequests, rejectAccess } from './access-requests';
 import { getOrganizationSettings, updateOrganizationSettings } from './org';
 import { createPerson, deletePerson, listPeople, updatePerson } from './people-service';
 
@@ -26,6 +27,16 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
     googleClientId: ctx.config.GOOGLE_CLIENT_ID ?? null,
     devLogin: ctx.config.AUTH_DEV_LOGIN && ctx.config.NODE_ENV !== 'production',
   }));
+
+  app.get('/api/access-requests', async (req) => listAccessRequests(ctx, requirePrincipal(req)));
+  app.post('/api/access-requests/:id/approve', async (req) => {
+    await approveAccess(ctx, requirePrincipal(req), parse(idParam, req.params).id, parse(approveAccessSchema, req.body ?? {}));
+    return { ok: true };
+  });
+  app.post('/api/access-requests/:id/reject', async (req) => {
+    await rejectAccess(ctx, requirePrincipal(req), parse(idParam, req.params).id);
+    return { ok: true };
+  });
 
   app.post('/api/auth/google', async (req, reply) => {
     const { credential } = parse(googleLoginSchema, req.body);

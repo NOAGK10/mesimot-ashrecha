@@ -1,12 +1,12 @@
 import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import type { AppContext } from '../../context';
-import { auditEvents, chatMessages, chatReads, inboxItems, notifications, people, personFeedback } from '../../db/schema';
+import { accessRequests, auditEvents, chatMessages, chatReads, inboxItems, notifications, people, personFeedback } from '../../db/schema';
 import { todayIn } from '../../lib/dates';
 import { getOrg } from '../identity/org';
 import { issueMagicLink } from '../identity/auth-service';
 import { isOpen } from '../tasks/lifecycle';
 import { loadTask } from '../tasks/task-store';
-import { buildEmail, buildSocialEmail, buildUnreadChatEmail, type NotificationKind } from './email-content';
+import { buildAccessEmail, buildEmail, buildSocialEmail, buildUnreadChatEmail, type NotificationKind } from './email-content';
 import type { MailMessage } from './mailer';
 
 type NotificationRow = typeof notifications.$inferSelect;
@@ -70,6 +70,7 @@ export async function dispatchDueNotifications(ctx: AppContext): Promise<{ sent:
 async function buildMessage(ctx: AppContext, n: NotificationRow): Promise<MailMessage | null> {
   if (n.kind === 'mention' || n.kind === 'feedback') return buildSocialMessage(ctx, n);
   if (n.kind === 'chat_unread') return buildUnreadChatMessage(ctx, n);
+  if (n.kind === 'access_request' || n.kind === 'access_approved') return buildAccessMessage(ctx, n);
   if (!n.taskId) return null;
   const task = await loadTask(ctx.db, n.taskId);
   const [person] = await ctx.db.select().from(people).where(eq(people.id, n.personId));
@@ -97,6 +98,24 @@ async function buildMessage(ctx: AppContext, n: NotificationRow): Promise<MailMe
     statusNote: note,
     url,
     today: todayIn(org.timezone, ctx.now()),
+  });
+}
+
+/** A manager hears about a new access request; the person hears that they were approved. */
+async function buildAccessMessage(ctx: AppContext, n: NotificationRow): Promise<MailMessage | null> {
+  if (!n.accessRequestId) return null;
+  const [r] = await ctx.db.select().from(accessRequests).where(eq(accessRequests.id, n.accessRequestId));
+  const [person] = await ctx.db.select().from(people).where(eq(people.id, n.personId));
+  if (!r || !person || person.deactivatedAt || person.deletedAt) return null;
+  if (n.kind === 'access_request' && (r.status !== 'pending' || person.role !== 'manager')) return null;
+  if (n.kind === 'access_approved' && (r.status !== 'approved' || person.role === null)) return null;
+  const org = await getOrg(ctx.db, n.orgId);
+  return buildAccessEmail({
+    kind: n.kind as 'access_request' | 'access_approved',
+    orgName: org.name,
+    to: { name: person.displayName, email: person.email },
+    requester: { name: r.name, email: r.email },
+    url: n.kind === 'access_request' ? `${ctx.config.APP_URL}/people#requests` : ctx.config.APP_URL,
   });
 }
 

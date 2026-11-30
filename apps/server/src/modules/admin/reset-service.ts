@@ -9,6 +9,7 @@ import {
   contactCategories,
   campaigns,
   businesses,
+  accessRequests,
   distributionPoints,
   sheetSources,
   organizations,
@@ -87,6 +88,7 @@ export async function resetContent(ctx: AppContext, p: Principal, confirmation: 
     await tx.delete(campaigns).where(eq(campaigns.orgId, org)); // items and stored files cascade
     await tx.delete(distributionPoints).where(eq(distributionPoints.orgId, org));
     await tx.delete(businesses).where(eq(businesses.orgId, org));
+    await tx.delete(accessRequests).where(eq(accessRequests.orgId, org)); // their e-mails cascade
     await tx.delete(sheetSources).where(eq(sheetSources.orgId, org));
     await tx
       .update(organizations)

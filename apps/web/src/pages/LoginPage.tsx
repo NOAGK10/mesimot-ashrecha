@@ -24,8 +24,16 @@ export function LoginPage() {
   const buttonRef = useRef<HTMLDivElement>(null);
 
   const done = () => qc.invalidateQueries({ queryKey: ['me'] });
-  const fail = (e: unknown) =>
+  const [requested, setRequested] = useState(false);
+  const fail = (e: unknown) => {
+    if (e instanceof ApiError && e.code === 'access_requested') {
+      setError(null);
+      setRequested(true);
+      return;
+    }
+    setRequested(false);
     setError(e instanceof ApiError && e.status === 403 ? 'לחשבון Google הזה אין גישה. אם צריך גישה, פנו למנהל.' : 'ההתחברות נכשלה.');
+  };
 
   const clientId = config.data?.googleClientId;
   useEffect(() => {
@@ -66,6 +74,12 @@ export function LoginPage() {
           </label>
           <button type="submit">כניסה</button>
         </form>
+      )}
+      {requested && (
+        <div className="access-sent" role="status">
+          <strong>הבקשה שלך נשלחה למנהלי הארגון ✓</strong>
+          <p>כשהגישה תאושר תקבל/י על כך מייל, ואז אפשר להיכנס כאן עם אותו חשבון Google.</p>
+        </div>
       )}
       {error && <p className="error">{error}</p>}
       <p className="muted small legal-links">
